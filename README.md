@@ -140,6 +140,17 @@ MIT
 
 ---
 
+## Short Description (English)
+
+**VAG Connect Vehicle Card** is a clean, compact Lovelace card for the
+*VW Group Connect* integration (VW, Škoda, Audi, SEAT and CUPRA). It shows locking,
+parking brake and charging cable status, fuel and battery levels with range,
+outside temperature, odometer and the time of the latest report – displayed in front
+of a subtle greyscale brand logo. Four detail pages (trip data, vehicle status,
+charging and service) open with a click. The card resolves entities independently of
+their language, hides anything unavailable for combustion, plug-in hybrid or electric
+vehicles, and can be configured completely in the visual editor.
+
 ## Kurzbeschreibung (Deutsch)
 
 **VAG Connect Vehicle Card** – eine schlanke Fahrzeugkarte für die Integration
