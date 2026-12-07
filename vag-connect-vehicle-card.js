@@ -1,5 +1,5 @@
 /*!
- * VAG Connect Vehicle Card  v1.1.1
+ * VAG Connect Vehicle Card  v1.1.2
  * Vehicle card for the Home Assistant integration "vag_connect" (VW Group Connect:
  * Volkswagen, Skoda, Audi, Seat, Cupra), styled after the vehicle-info-card.
  *
@@ -22,7 +22,7 @@
  * Entities are matched by device + translation_key, so the card is language independent.
  */
 (() => {
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 const PLATFORM = 'vag_connect';
 
 // key -> [domain, translation_key, legacy German entity-id suffix]
