@@ -1,5 +1,5 @@
 /*!
- * VAG Connect Vehicle Card  v1.1.2
+ * VAG Connect Vehicle Card  v1.1.3
  * Vehicle card for the Home Assistant integration "vag_connect" (VW Group Connect:
  * Volkswagen, Skoda, Audi, Seat, Cupra), styled after the vehicle-info-card.
  *
@@ -22,7 +22,7 @@
  * Entities are matched by device + translation_key, so the card is language independent.
  */
 (() => {
-const VERSION = '1.1.2';
+const VERSION = '1.1.3';
 const PLATFORM = 'vag_connect';
 
 // key -> [domain, translation_key, legacy German entity-id suffix]
@@ -78,8 +78,8 @@ const I18N = {
     climatisation: 'Air conditioning', charging_state: 'Charging state', plug_connected: 'Charging cable',
     is_charging: 'Charging active', plug_state: 'Charging port', charging_power: 'Charging power',
     charging_rate: 'Charging speed', charge_time: 'Time to full', service_days: 'Inspection due',
-    service_km: 'Inspection in (km)', service_date: 'Inspection date', oil_days: 'Oil change due',
-    oil_km: 'Oil change in (km)', oil_level: 'Oil level', battery_12v: '12 V battery', last_seen: 'Last reported',
+    service_km: 'Inspection in', service_date: 'Inspection date', oil_days: 'Oil change due',
+    oil_km: 'Oil change in', oil_level: 'Oil level', battery_12v: '12 V battery', last_seen: 'Last reported',
     refresh: 'Refresh data', run: 'Run', engaged: 'Engaged', released: 'Released', plugged: 'Plugged in',
     unplugged: 'Unplugged', locked: 'Locked', unlocked: 'Unlocked', last_reported: 'LAST REPORTED',
     stale: 'Data outdated', open: 'open', door: 'Door', window: 'Window', inspection_in: 'Inspection in',
@@ -102,8 +102,8 @@ const I18N = {
     climatisation: 'Klimaanlage', charging_state: 'Ladestatus', plug_connected: 'Ladekabel',
     is_charging: 'Ladevorgang', plug_state: 'Ladeanschluss', charging_power: 'Ladeleistung',
     charging_rate: 'Ladegeschwindigkeit', charge_time: 'Restladezeit', service_days: 'Inspektion fällig',
-    service_km: 'Inspektion in (km)', service_date: 'Inspektionsdatum', oil_days: 'Ölwechsel fällig',
-    oil_km: 'Ölwechsel in (km)', oil_level: 'Ölstand', battery_12v: '12-V-Batterie', last_seen: 'Zuletzt gemeldet',
+    service_km: 'Inspektion in', service_date: 'Inspektionsdatum', oil_days: 'Ölwechsel fällig',
+    oil_km: 'Ölwechsel in', oil_level: 'Ölstand', battery_12v: '12-V-Batterie', last_seen: 'Zuletzt gemeldet',
     refresh: 'Daten aktualisieren', run: 'Ausführen', engaged: 'Angezogen', released: 'Gelöst', plugged: 'Eingesteckt',
     unplugged: 'Ausgesteckt', locked: 'Verriegelt', unlocked: 'Entriegelt', last_reported: 'ZULETZT GEMELDET',
     stale: 'Daten veraltet', open: 'offen', door: 'Tür', window: 'Fenster', inspection_in: 'Inspektion in',
@@ -166,7 +166,7 @@ const PAGES = [
   { key: 'service', icon: 'mdi:wrench-clock',
     sub: (c) => {
       const km = c.num('service_km');
-      if (km !== null && km < 5000) return c.t('inspection_in') + ' ' + c.fmt('service_km');
+      if (km !== null && km < (c.unit('service_km') === 'mi' ? 3000 : 5000)) return c.t('inspection_in') + ' ' + c.fmt('service_km');
       const d = c.num('service_days');
       return d !== null ? c.t('inspection') + ' ' + c.days(d) : '';
     },
@@ -305,6 +305,7 @@ class VagConnectVehicleCard extends HTMLElement {
   st(key) { const id = this._map[key]; return id ? this._hass.states[id] : undefined; }
   ok(key) { const s = this.st(key); return !!s && s.state !== 'unavailable' && s.state !== 'unknown' && s.state !== ''; }
   on(key) { const s = this.st(key); return !!s && s.state === 'on'; }
+  unit(key) { const s = this.st(key); return (s && s.attributes.unit_of_measurement) || ''; }
   num(key) {
     if (!this.ok(key)) return null;
     const v = parseFloat(this.st(key).state);
@@ -370,7 +371,7 @@ class VagConnectVehicleCard extends HTMLElement {
     this.dispatchEvent(ev);
   }
 
-  _bar(icon, pct, km, color) {
+  _bar(icon, pct, km, color, unit) {
     if (pct === null && km === null) return '';
     const w = Math.max(0, Math.min(100, pct || 0));
     return `
@@ -378,7 +379,7 @@ class VagConnectVehicleCard extends HTMLElement {
         <ha-icon icon="${icon}"></ha-icon>
         <span class="pct">${pct !== null ? Math.round(pct) + ' %' : ''}</span>
         <div class="bar">${pct !== null ? `<div class="fill" style="width:${w}%;background:${color}"></div>` : ''}</div>
-        <span class="km">${km !== null ? Math.round(km) + ' km' : ''}</span>
+        <span class="km">${km !== null ? Math.round(km).toLocaleString(this._lang()) + ' ' + esc(unit || 'km') : ''}</span>
       </div>`;
   }
 
@@ -542,8 +543,8 @@ class VagConnectVehicleCard extends HTMLElement {
       body = `
         <div class="title">${esc(this._name())}</div>
         ${info.length ? `<div class="info">${info.join('')}</div>` : ''}
-        ${this._bar('mdi:gas-station', this.num('fuel_level'), this.num('fuel_range'), 'var(--warning-color, #ffa600)')}
-        ${this._bar(charging ? 'mdi:battery-charging' : 'mdi:battery-high', this.num('soc'), this.num('el_range'), battColor)}
+        ${this._bar('mdi:gas-station', this.num('fuel_level'), this.num('fuel_range'), 'var(--warning-color, #ffa600)', this.unit('fuel_range'))}
+        ${this._bar(charging ? 'mdi:battery-charging' : 'mdi:battery-high', this.num('soc'), this.num('el_range'), battColor, this.unit('el_range'))}
         ${this._page ? this._detail() : this._hero() + this._buttons()}`;
     }
 
